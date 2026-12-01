@@ -1,0 +1,1 @@
+"""News digger application package."""

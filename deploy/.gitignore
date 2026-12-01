@@ -1,0 +1,7 @@
+.env
+k8s/config.env
+k8s/generated/
+data/
+__pycache__/
+*.pyc
+.pytest_cache/

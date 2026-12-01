@@ -1,0 +1,25 @@
+[project]
+name = "news-bridge"
+version = "0.1.0"
+description = "Thin orchestration bridge for SearXNG, Crawl4AI, GPT-Researcher and Feishu/WeCom"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi==0.115.12",
+  "uvicorn[standard]==0.34.2",
+  "httpx==0.28.1",
+  "PyYAML==6.0.2",
+  "APScheduler==3.11.0",
+  "python-dateutil==2.9.0.post0",
+  "beautifulsoup4==4.13.4",
+  "lxml==5.4.0",
+  "pycryptodome==3.22.0",
+  "defusedxml==0.7.1",
+]
+
+[project.optional-dependencies]
+test = ["pytest==8.3.5", "pytest-asyncio==0.26.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["../tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

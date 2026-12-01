@@ -1,0 +1,9 @@
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+deploy/k8s/config.env
+deploy/k8s/generated/
+deploy/data/

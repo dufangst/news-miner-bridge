@@ -1,0 +1,202 @@
+topics:
+  - slug: gold
+    name: 黄金
+    schedule: "30 7 * * *"
+    language: zh-CN
+    lookback_hours: 36
+    max_results: 18
+    max_articles: 10
+    queries:
+      - 黄金 金价 最新 消息 美联储 美元
+      - 央行 购金 黄金储备 最新
+      - gold price Fed rates central bank buying latest
+    domains:
+      - gold.org
+      - lbma.org.uk
+      - cmegroup.com
+      - federalreserve.gov
+      - treasury.gov
+      - reuters.com
+      - jin10.com
+      - wallstreetcn.com
+      - kitco.com
+      - bloomberg.com
+    exclude_domains:
+      - facebook.com
+      - x.com
+      - twitter.com
+      - reddit.com
+      - quora.com
+      - pinterest.com
+    dimensions:
+      - name: 价格与行情
+        keywords: [金价, 黄金价格, 现货黄金, COMEX, 伦敦金, gold price]
+      - name: 央行与政策
+        keywords: [央行, 美联储, 利率, 降息, 加息, 购金, 黄金储备, Fed, central bank]
+      - name: 地缘与避险
+        keywords: [地缘, 冲突, 避险, 战争, 制裁, geopolitical, safe haven]
+      - name: 机构观点
+        keywords: [机构, 分析师, 预测, 目标价, 高盛, 摩根, forecast, outlook]
+    instructions: 优先引用官方机构、交易所和主流通讯社；金价涨跌必须给出时间窗口和报价口径。
+
+  - slug: us-stocks
+    name: 美股
+    schedule: "0 8 * * *"
+    language: en-US
+    lookback_hours: 36
+    max_results: 18
+    max_articles: 10
+    queries:
+      - US stock market close today S&P 500 Nasdaq Dow
+      - Federal Reserve rates US stocks latest
+      - 美股 收盘 标普 纳斯达克 道指 最新
+    domains:
+      - sec.gov
+      - reuters.com
+      - cnbc.com
+      - marketwatch.com
+      - barrons.com
+      - finance.yahoo.com
+      - wsj.com
+      - bloomberg.com
+      - federalreserve.gov
+    exclude_domains:
+      - facebook.com
+      - x.com
+      - twitter.com
+      - reddit.com
+      - quora.com
+      - pinterest.com
+    dimensions:
+      - name: 指数与板块
+        keywords: [S&P 500, Nasdaq, Dow, 标普, 纳斯达克, 道指, sector, 板块]
+      - name: 宏观与利率
+        keywords: [Fed, Federal Reserve, inflation, CPI, rate, 美联储, 通胀, 利率]
+      - name: 财报与个股
+        keywords: [earnings, revenue, guidance, 财报, 营收, 指引, 个股]
+      - name: 风险与资金流
+        keywords: [VIX, Treasury yield, oil, dollar, 风险, 资金, 美债, 原油, 美元]
+    instructions: 区分盘中与收盘数据；指数涨跌幅必须注明交易日和收盘口径。
+
+  - slug: hk-stocks
+    name: 港股
+    schedule: "30 17 * * *"
+    language: zh-CN
+    lookback_hours: 36
+    max_results: 18
+    max_articles: 10
+    queries:
+      - 港股 收盘 恒生指数 恒生科技 最新
+      - 港股 南向资金 公司公告 最新
+      - Hong Kong stocks Hang Seng close latest
+    domains:
+      - hkexnews.hk
+      - hkex.com.hk
+      - hket.com
+      - hkej.com
+      - aastocks.com
+      - gelonghui.com
+      - zhitongcaijing.com
+      - scmp.com
+      - reuters.com
+      - finance.yahoo.com
+    exclude_domains:
+      - facebook.com
+      - x.com
+      - twitter.com
+      - reddit.com
+      - quora.com
+      - pinterest.com
+    dimensions:
+      - name: 指数与成交
+        keywords: [恒生指数, 恒生科技, 国企指数, 成交额, Hang Seng, turnover]
+      - name: 南向资金
+        keywords: [南向, 北水, 港股通, southbound, 资金]
+      - name: 公司公告与财报
+        keywords: [公告, 财报, 业绩, 盈警, 盈喜, results, announcement]
+      - name: 政策与监管
+        keywords: [政策, 监管, 港交所, SFC, 证监会, regulation]
+    instructions: 公司公告优先使用港交所披露易原文；指数数据注明收盘时间。
+
+  - slug: tech
+    name: 科技
+    schedule: "0 9 * * *"
+    language: en-US
+    lookback_hours: 48
+    max_results: 18
+    max_articles: 10
+    queries:
+      - AI model release startup technology news latest
+      - semiconductor chip Nvidia Apple Microsoft latest news
+      - 科技 人工智能 芯片 最新 消息
+    domains:
+      - techcrunch.com
+      - theverge.com
+      - arstechnica.com
+      - wired.com
+      - 36kr.com
+      - jiqizhixin.com
+      - qbitai.com
+      - news.ycombinator.com
+      - arxiv.org
+      - reuters.com
+      - nvidianews.nvidia.com
+      - microsoft.com
+      - openai.com
+      - anthropic.com
+    exclude_domains:
+      - facebook.com
+      - x.com
+      - twitter.com
+      - reddit.com
+      - quora.com
+      - pinterest.com
+    dimensions:
+      - name: 模型与产品
+        keywords: [AI, model, 模型, 发布, release, launch, agent, 智能体]
+      - name: 芯片与算力
+        keywords: [chip, semiconductor, GPU, Nvidia, 芯片, 算力, 英伟达, TSMC]
+      - name: 公司与资本
+        keywords: [funding, acquisition, IPO, 融资, 收购, 上市, revenue]
+      - name: 政策与安全
+        keywords: [regulation, policy, safety, privacy, 监管, 政策, 安全, 隐私]
+    instructions: 产品发布以公司官方博客/公告为准；论文只引用有明确标题和链接的来源。
+
+  - slug: world
+    name: 国际
+    schedule: "30 8 * * *"
+    language: en-US
+    lookback_hours: 36
+    max_results: 18
+    max_articles: 10
+    queries:
+      - major world news today Reuters AP
+      - international conflict diplomacy latest news
+      - 国际 新闻 最新 地缘 外交
+    domains:
+      - reuters.com
+      - apnews.com
+      - bbc.com
+      - aljazeera.com
+      - news.un.org
+      - xinhuanet.com
+      - zaobao.com
+      - ft.com
+      - economist.com
+    exclude_domains:
+      - facebook.com
+      - x.com
+      - twitter.com
+      - reddit.com
+      - quora.com
+      - pinterest.com
+    dimensions:
+      - name: 冲突与安全
+        keywords: [conflict, war, attack, 冲突, 战争, 袭击, security]
+      - name: 外交与多边
+        keywords: [diplomacy, summit, UN, 外交, 峰会, 联合国, treaty]
+      - name: 经济与制裁
+        keywords: [sanctions, trade, tariff, 制裁, 贸易, 关税, economy]
+      - name: 社会与人道
+        keywords: [humanitarian, refugee, election, 人道, 难民, 选举, protest]
+    instructions: 同一事件至少寻找两个独立来源；通讯社与官方声明优先。
