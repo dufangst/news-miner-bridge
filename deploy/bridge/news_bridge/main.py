@@ -200,8 +200,16 @@ async def feishu_webhook(request: Request) -> JSONResponse:
 
     parsed = parse_feishu_message(payload)
     if parsed is None:
+        header = payload.get("header") or {}
+        logger.info(
+            "feishu event ignored: event_type=%s schema=%s keys=%s",
+            header.get("event_type"),
+            payload.get("schema"),
+            sorted(payload.keys()),
+        )
         return JSONResponse({"code": 0})
     text, open_id, message_id = parsed
+    logger.info("feishu chat message: open_id=%s message_id=%s", open_id, message_id)
     asyncio.create_task(_answer_and_reply("feishu", text, open_id, message_id))
     return JSONResponse({"code": 0})
 

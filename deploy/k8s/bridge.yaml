@@ -13,7 +13,7 @@ spec:
     metadata:
       labels: {app: bridge}
       annotations:
-        checksum/config: "031feecee8b85c50"
+        checksum/config: "2c7ec904902172e8"
     spec:
       nodeSelector:
         kubernetes.io/arch: amd64
