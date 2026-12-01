@@ -8,6 +8,7 @@ import secrets
 import shutil
 import subprocess
 import sys
+import hashlib
 from pathlib import Path
 
 
@@ -130,7 +131,7 @@ def main() -> int:
     ):
         print("warning: incomplete WeCom chat configuration", file=sys.stderr)
 
-    config = {key: values.get(key, "") for key in CONFIG_KEYS}
+    config = {key: values.get(key, "") for key in sorted(CONFIG_KEYS)}
     config.setdefault("NAMESPACE", "test")
     config["DEEPSEEK_BASE_URL"] = config.get("DEEPSEEK_BASE_URL") or "https://api.deepseek.com"
     config["DEEPSEEK_MODEL"] = config.get("DEEPSEEK_MODEL") or "deepseek-flash"
@@ -138,7 +139,7 @@ def main() -> int:
     config["GPTR_FAST_LLM"] = config.get("GPTR_FAST_LLM") or f"openai:{model}"
     config["GPTR_SMART_LLM"] = config.get("GPTR_SMART_LLM") or f"openai:{model}"
     config["GPTR_STRATEGIC_LLM"] = config.get("GPTR_STRATEGIC_LLM") or f"openai:{model}"
-    secrets_out = {key: values.get(key, "") for key in SECRET_KEYS}
+    secrets_out = {key: values.get(key, "") for key in sorted(SECRET_KEYS)}
     (GENERATED / "configmap.env").write_text(env_file(config), encoding="utf-8")
     (GENERATED / "secret.env").write_text(env_file(secrets_out), encoding="utf-8")
     os.chmod(GENERATED / "secret.env", 0o600)
@@ -221,6 +222,21 @@ def main() -> int:
         .replace("__INGRESS_TLS__", tls)
     )
     (GENERATED / "ingress.yaml").write_text(ingress_text, encoding="utf-8")
+
+    config_bytes = (GENERATED / "configmap.env").read_bytes()
+    secret_bytes = (GENERATED / "secret.env").read_bytes()
+    topics_bytes = (GENERATED / "topics.yaml").read_bytes()
+    checksum = hashlib.sha256(
+        config_bytes + b"\0" + secret_bytes + b"\0" + topics_bytes
+    ).hexdigest()[:16]
+    bridge_manifest = ROOT / "bridge.yaml"
+    bridge_text = bridge_manifest.read_text(encoding="utf-8")
+    bridge_text = re.sub(
+        r'checksum/config: "[^"]*"',
+        f'checksum/config: "{checksum}"',
+        bridge_text,
+    )
+    bridge_manifest.write_text(bridge_text, encoding="utf-8")
 
     if shutil.which("kubectl"):
         result = subprocess.run(
