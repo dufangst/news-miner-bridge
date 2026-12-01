@@ -178,7 +178,7 @@ async def call_chat_model(client: httpx.AsyncClient, settings: Settings, prompt:
         "model": settings.llm_model,
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.2,
-        "max_tokens": 1200,
+        "max_tokens": 8000,
         "stream": False,
     }
     try:
@@ -197,9 +197,12 @@ async def call_chat_model(client: httpx.AsyncClient, settings: Settings, prompt:
     except (httpx.HTTPError, ValueError) as exc:
         raise ChatError(f"模型调用失败: {exc}") from exc
     try:
-        content = data["choices"][0]["message"]["content"]
+        choice = data["choices"][0]
+        content = choice["message"]["content"]
     except (KeyError, IndexError, TypeError) as exc:
         raise ChatError(f"模型响应格式异常: {str(data)[:200]}") from exc
+    if choice.get("finish_reason") == "length":
+        raise ChatError("模型输出达到 token 上限被截断")
     if not str(content).strip():
         raise ChatError("模型返回空内容")
     return str(content)
