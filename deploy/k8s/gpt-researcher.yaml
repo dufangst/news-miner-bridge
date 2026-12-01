@@ -89,7 +89,7 @@ spec:
             limits: {cpu: "2", memory: 4Gi}
       volumes:
         - name: data
-          persistentVolumeClaim: {claimName: news-miner-data}
+          persistentVolumeClaim: {claimName: gpt-researcher-data}
 ---
 apiVersion: v1
 kind: Service

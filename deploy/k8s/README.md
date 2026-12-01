@@ -70,6 +70,47 @@ curl -s http://127.0.0.1:8088/healthz | python3 -m json.tool
 
 `healthz` 中的 `configured_channels` 是群推送渠道，`chat_channels` 是自建应用聊天渠道；两者互不影响。
 
+### 1.4 共用现有 ALB 的子路径
+
+如果不希望申请新域名，可以把 Bridge 挂到现有 ALB 的路径下，例如 `https://nt-us.touchwowads.com/tsnews`。
+
+```env
+INGRESS_ENABLED=true
+INGRESS_CLASS=alb
+INGRESS_HOST=nt-us.touchwowads.com
+INGRESS_PATH=/tsnews
+INGRESS_ALB_GROUP=ntf-twad
+INGRESS_ALB_CERT_ARN=arn:aws:acm:us-east-1:836283271654:certificate/xxx
+INGRESS_ALB_GROUP_ORDER=-1
+PUBLIC_BASE_PATH=/tsnews
+```
+
+说明：
+
+- `INGRESS_ALB_GROUP` 必须与现有 Ingress 一致，才会复用同一个 ALB。
+- 同一个 group 内的 Ingress 必须使用相同的 `target-type`；现有成员是 `instance`，Bridge 的 Service 因此是 `NodePort`。
+- `INGRESS_ALB_GROUP_ORDER` 必须小于现有 `/*` 规则的顺序，否则会被兜底路由吞掉，表现为 204 或落到别的服务。
+- ALB 不会剥离路径前缀，所以 `PUBLIC_BASE_PATH` 必须与 `INGRESS_PATH` 一致，Bridge 会在内部剥离。
+- 如果 ACM 证书只覆盖 `nt-us.touchwowads.com`，不要新增 `tsnews` 子域名；子域名会 TLS 握手失败。
+
+飞书回调地址填写：
+
+```text
+https://nt-us.touchwowads.com/tsnews/webhooks/feishu
+```
+
+企业微信回调地址填写：
+
+```text
+https://nt-us.touchwowads.com/tsnews/webhooks/wecom
+```
+
+验证：
+
+```bash
+curl -s https://nt-us.touchwowads.com/tsnews/healthz
+```
+
 ## 2. 先区分两种飞书/企业微信接入
 
 | 需求 | 飞书 | 企业微信 |

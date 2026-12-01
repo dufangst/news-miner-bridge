@@ -5,7 +5,14 @@ import hashlib
 import hmac
 import json
 
-from news_bridge.notify import build_feishu_payload, build_wecom_payload, feishu_sign, truncate_utf8
+from news_bridge.notify import (
+    build_feishu_payload,
+    build_feishu_payloads,
+    build_wecom_payload,
+    feishu_sign,
+    split_utf8,
+    truncate_utf8,
+)
 
 
 def test_feishu_sign_matches_official_algorithm() -> None:
@@ -50,3 +57,27 @@ def test_truncate_utf8_keeps_chinese_characters_intact() -> None:
     truncated = truncate_utf8(text, 100)
     assert len(truncated.encode("utf-8")) <= 100
     assert "�" not in truncated
+
+
+def test_split_utf8_preserves_all_content() -> None:
+    paragraphs = [f"## 第{i}节\n\n" + "黄金价格与美联储政策。" * 200 for i in range(6)]
+    text = "\n\n".join(paragraphs)
+    chunks = split_utf8(text, 4000)
+    assert len(chunks) > 1
+    for chunk in chunks:
+        assert len(chunk.encode("utf-8")) <= 4000
+        assert "�" not in chunk
+    assert "".join(chunks).replace("\n", "") == text.replace("\n", "")
+
+
+def test_feishu_payloads_cover_full_long_report() -> None:
+    markdown = "\n\n".join(f"## 第{i}节\n\n" + "市场关注降息与金价。" * 300 for i in range(8))
+    sources = [{"source_id": "S01", "title": "Gold", "url": "https://example.com/a"}]
+    payloads = build_feishu_payloads("黄金简报", markdown, sources)
+    assert len(payloads) > 1
+    joined = "".join(payload["card"]["elements"][0]["content"] for payload in payloads)
+    assert "（内容已截断）" not in joined
+    for payload in payloads:
+        assert len(payload["card"]["elements"][0]["content"].encode("utf-8")) <= 18000
+    assert "第7节" in joined
+    assert "https://example.com/a" in joined

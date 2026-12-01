@@ -152,6 +152,7 @@ def main() -> int:
     ingress_path = values.get("INGRESS_PATH") or "/"
     alb_group = values.get("INGRESS_ALB_GROUP") or ""
     alb_cert = values.get("INGRESS_ALB_CERT_ARN") or ""
+    alb_group_order = values.get("INGRESS_ALB_GROUP_ORDER") or ""
 
     kustomization = ROOT / "kustomization.yaml"
     text = kustomization.read_text(encoding="utf-8")
@@ -201,6 +202,8 @@ def main() -> int:
         )
         if alb_group:
             annotations += f"alb.ingress.kubernetes.io/group.name: {alb_group}\n"
+        if alb_group_order:
+            annotations += f"alb.ingress.kubernetes.io/group.order: \"{alb_group_order}\"\n"
         tls = ""
     else:
         tls = ""
