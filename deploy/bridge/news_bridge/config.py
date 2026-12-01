@@ -47,6 +47,9 @@ class Settings:
     crawl4ai_url: str
     crawl4ai_token: str
     gptr_url: str
+    llm_base_url: str
+    llm_api_key: str
+    llm_model: str
 
     feishu_webhook: str
     feishu_secret: str
@@ -94,6 +97,9 @@ class Settings:
             crawl4ai_url=_env("CRAWL4AI_URL", "http://crawl4ai:11235").rstrip("/"),
             crawl4ai_token=_env("CRAWL4AI_API_TOKEN"),
             gptr_url=_env("GPTR_URL", "http://gpt-researcher:8000").rstrip("/"),
+            llm_base_url=_env("DEEPSEEK_BASE_URL", "https://api.deepseek.com").rstrip("/"),
+            llm_api_key=_env("DEEPSEEK_API_KEY"),
+            llm_model=_env("DEEPSEEK_MODEL", "deepseek-chat"),
             feishu_webhook=_env("FEISHU_WEBHOOK"),
             feishu_secret=_env("FEISHU_SECRET"),
             wecom_webhook=_env("WECOM_WEBHOOK"),
@@ -173,6 +179,8 @@ class Settings:
             errors.append("CRAWL4AI_API_TOKEN is required")
         if not self.admin_token:
             errors.append("ADMIN_TOKEN is required for manual run APIs")
+        if not self.llm_api_key:
+            errors.append("DEEPSEEK_API_KEY is required for chat answers")
         if not self.topics_file.exists():
             errors.append(f"topics file not found: {self.topics_file}")
         return errors

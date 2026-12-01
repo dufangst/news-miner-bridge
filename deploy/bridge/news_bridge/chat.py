@@ -141,8 +141,6 @@ async def synthesize_chat_answer(
     topic: Topic,
     evidence: list[dict[str, Any]],
 ) -> str:
-    from .gptr import GptrError, generate_report
-
     ranked = rank_sources(command.question, evidence, limit=6)
     if not ranked:
         return answer_from_evidence(command, topic, evidence)
@@ -166,18 +164,45 @@ async def synthesize_chat_answer(
 证据：
 {chr(10).join(blocks)}
 """
-    async with use_sources(topic.slug, evidence):
-        try:
-            answer = await generate_report(
-                client,
-                settings.gptr_url,
-                prompt,
-                timeout_seconds=min(settings.gptr_timeout_seconds, 240),
-            )
-        except GptrError as exc:
-            logger.warning("chat synthesis failed: %s", exc)
-            return answer_from_evidence(command, topic, evidence)
+    try:
+        answer = await call_chat_model(client, settings, prompt)
+    except ChatError as exc:
+        logger.warning("chat synthesis failed: %s", exc)
+        return answer_from_evidence(command, topic, evidence)
     return answer.strip()
+
+
+async def call_chat_model(client: httpx.AsyncClient, settings: Settings, prompt: str) -> str:
+    url = f"{settings.llm_base_url}/chat/completions"
+    payload = {
+        "model": settings.llm_model,
+        "messages": [{"role": "user", "content": prompt}],
+        "temperature": 0.2,
+        "max_tokens": 1200,
+        "stream": False,
+    }
+    try:
+        response = await client.post(
+            url,
+            headers={"Authorization": f"Bearer {settings.llm_api_key}"},
+            json=payload,
+            timeout=httpx.Timeout(180, connect=15),
+        )
+        response.raise_for_status()
+        data = response.json()
+    except httpx.TimeoutException as exc:
+        raise ChatError("模型响应超时") from exc
+    except httpx.HTTPStatusError as exc:
+        raise ChatError(f"模型返回 HTTP {exc.response.status_code}: {exc.response.text[:200]}") from exc
+    except (httpx.HTTPError, ValueError) as exc:
+        raise ChatError(f"模型调用失败: {exc}") from exc
+    try:
+        content = data["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError) as exc:
+        raise ChatError(f"模型响应格式异常: {str(data)[:200]}") from exc
+    if not str(content).strip():
+        raise ChatError("模型返回空内容")
+    return str(content)
 
 
 def _chat_queries(question: str, topic: Topic | None) -> list[str]:

@@ -20,6 +20,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("SCHEDULER_ENABLED", "false")
     monkeypatch.setenv("CRAWL4AI_API_TOKEN", "test-token")
     monkeypatch.setenv("ADMIN_TOKEN", "test-admin")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-llm-key")
     from news_bridge import main
 
     with TestClient(main.app) as test_client:
