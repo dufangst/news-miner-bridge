@@ -213,7 +213,7 @@ def decrypt_feishu_event(encrypt: str, encrypt_key: str) -> dict[str, Any]:
     key = hashlib.sha256(encrypt_key.encode()).digest()
     plain = AES.new(key, AES.MODE_CBC, raw[:16]).decrypt(raw[16:])
     padding = plain[-1]
-    if padding < 1 or padding > 16:
+    if padding < 1 or padding > 32:
         raise ChatError("invalid Feishu event padding")
     return json.loads(plain[:-padding].decode("utf-8"))
 

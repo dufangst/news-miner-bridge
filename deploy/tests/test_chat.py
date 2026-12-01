@@ -103,12 +103,29 @@ def test_wecom_signature_is_stable() -> None:
 
 def _encrypt_feishu(payload: dict, encrypt_key: str) -> str:
     raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-    padding = 16 - len(raw) % 16
+    padding = 32 - len(raw) % 32
     padded = raw + bytes([padding]) * padding
     key = hashlib.sha256(encrypt_key.encode()).digest()
-    cipher = AES.new(key, AES.MODE_CBC, key[:16])
+    iv = bytes(16)
+    cipher = AES.new(key, AES.MODE_CBC, iv)
     encrypted = cipher.encrypt(padded)
-    return base64.b64encode(key[:16] + encrypted).decode()
+    return base64.b64encode(iv + encrypted).decode()
+
+
+@pytest.mark.parametrize("challenge_len", range(1, 40))
+def test_feishu_encrypted_url_verification_handles_official_padding(challenge_len: int) -> None:
+    key = "4ca05139aaeb0c90cfb5da546200e311"
+    challenge = "c" * challenge_len
+    encrypted = _encrypt_feishu(
+        {"type": "url_verification", "token": "vt", "challenge": challenge},
+        key,
+    )
+    payload = decode_feishu_callback(
+        json.dumps({"encrypt": encrypted}).encode(),
+        verification_token="vt",
+        encrypt_key=key,
+    )
+    assert payload["challenge"] == challenge
 
 
 def test_feishu_encrypted_url_verification_does_not_require_signature() -> None:
