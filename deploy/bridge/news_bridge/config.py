@@ -84,6 +84,7 @@ class Settings:
     user_agent: str = "NewsMiner/0.1 (+self-hosted research)"
     public_base_path: str = ""
     chat_async_after_seconds: int = 20
+    chat_max_tokens: int = 16000
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -130,6 +131,7 @@ class Settings:
             dedupe_days=_env_int("DEDUPE_DAYS", 30),
             public_base_path=_normalize_base_path(_env("PUBLIC_BASE_PATH")),
             chat_async_after_seconds=_env_int("CHAT_ASYNC_AFTER_SECONDS", 20),
+            chat_max_tokens=_env_int("CHAT_MAX_TOKENS", 16000),
         )
 
     @property

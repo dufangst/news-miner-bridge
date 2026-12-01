@@ -124,6 +124,34 @@ def test_answer_from_evidence_prefers_matching_sentence() -> None:
     assert "[S01]" in answer
 
 
+def test_chat_answer_includes_traceable_source_list() -> None:
+    from news_bridge.chat import _with_source_list
+
+    answer = "黄金上涨[S01]，美股下跌[S02]。"
+    sources = [
+        {"source_id": "S01", "title": "Gold rally", "domain": "reuters.com", "url": "https://reuters.com/a", "published_at": "2026-12-01T00:00:00+00:00"},
+        {"source_id": "S02", "title": "Stocks fall", "domain": "bbc.com", "url": "https://bbc.com/b"},
+    ]
+    result = _with_source_list(answer, sources)
+    assert "### 来源" in result
+    assert "[S01] Gold rally（reuters.com · 2026-12-01）" in result
+    assert "https://reuters.com/a" in result
+    assert "[S02] Stocks fall（bbc.com）" in result
+    for marker in ("[S01]", "[S02]"):
+        assert marker in result
+
+
+def test_chat_answer_flags_unknown_citation_ids() -> None:
+    from news_bridge.chat import _with_source_list
+
+    result = _with_source_list(
+        "结论[S09]。",
+        [{"source_id": "S01", "title": "Gold", "domain": "reuters.com", "url": "https://reuters.com/a"}],
+    )
+    assert "S09" in result
+    assert "未在本次证据中的编号" in result
+
+
 def test_parse_feishu_text_message() -> None:
     event = {
         "header": {"event_type": "im.message.receive_v1"},

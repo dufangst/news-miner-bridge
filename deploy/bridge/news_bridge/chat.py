@@ -169,7 +169,28 @@ async def synthesize_chat_answer(
     except ChatError as exc:
         logger.warning("chat synthesis failed: %s", exc)
         return answer_from_evidence(command, topic, evidence)
-    return answer.strip()
+    return _with_source_list(answer.strip(), ranked)
+
+
+def _with_source_list(answer: str, sources: list[dict[str, Any]]) -> str:
+    if not sources:
+        return answer
+    valid_ids = {str(source.get("source_id") or "") for source in sources}
+    cited = set(re.findall(r"\[(S\d+)\]", answer))
+    unknown = sorted(cited - valid_ids)
+    lines = ["", "### 来源"]
+    for source in sources:
+        title = re.sub(r"[\[\]]", "", str(source.get("title") or ""))[:60] or "无标题"
+        domain = source.get("domain") or ""
+        published = str(source.get("published_at") or "")[:10]
+        suffix = " · ".join(part for part in (domain, published) if part)
+        lines.append(f"- [{source.get('source_id')}] {title}（{suffix}）")
+        if source.get("url"):
+            lines.append(f"  {source.get('url')}")
+    result = answer + "\n" + "\n".join(lines)
+    if unknown:
+        result += "\n\n> 注意：回答引用了未在本次证据中的编号 " + "、".join(unknown) + "，请谨慎采信。"
+    return result
 
 
 async def call_chat_model(client: httpx.AsyncClient, settings: Settings, prompt: str) -> str:
@@ -178,7 +199,7 @@ async def call_chat_model(client: httpx.AsyncClient, settings: Settings, prompt:
         "model": settings.llm_model,
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.2,
-        "max_tokens": 8000,
+        "max_tokens": settings.chat_max_tokens,
         "stream": False,
     }
     try:
