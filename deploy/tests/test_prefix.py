@@ -36,3 +36,39 @@ def test_root_page_mentions_prefix(client) -> None:
     response = client.get("/tsnews/")
     assert response.status_code == 200
     assert "/tsnews/healthz" in response.text
+
+
+@pytest.mark.asyncio
+async def test_slow_chat_answer_is_pushed_instead_of_replied(tmp_path, monkeypatch) -> None:
+    import asyncio
+    from types import SimpleNamespace
+
+    from news_bridge import main as bridge_main
+
+    pushed: list[str] = []
+    replied: list[str] = []
+
+    async def slow_answer(*args, **kwargs):
+        await asyncio.sleep(0.05)
+        return "分析结果"
+
+    async def fake_push(answer, question):
+        pushed.append(answer)
+        return True
+
+    async def fake_reply(*args, **kwargs):
+        replied.append(kwargs.get("text", ""))
+
+    monkeypatch.setattr(bridge_main, "handle_chat_text", slow_answer)
+    monkeypatch.setattr(bridge_main, "_push_chat_answer", fake_push)
+    monkeypatch.setattr(bridge_main, "reply_feishu", fake_reply)
+    monkeypatch.setattr(bridge_main, "client", object())
+    monkeypatch.setattr(
+        bridge_main,
+        "settings",
+        SimpleNamespace(chat_async_after_seconds=0),
+    )
+
+    await bridge_main._ack_then_answer("feishu", "今日大事", "ou_1", "om_1")
+    assert pushed == ["分析结果"]
+    assert "分析结果" not in replied

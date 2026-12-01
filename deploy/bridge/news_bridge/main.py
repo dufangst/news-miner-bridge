@@ -30,7 +30,7 @@ from .chat import (
     wecom_signature,
 )
 from .db import Database
-from .notify import NotifyError, send_feishu, send_wecom
+from .notify import NotifyError, push_report, send_feishu, send_wecom
 from .pipeline import run_topic
 from .retriever_api import active_sources, clear_active_sources, to_custom_retriever_payload
 from .scheduler import TopicScheduler
@@ -178,6 +178,59 @@ async def _answer_and_reply(channel: str, text: str, user_id: str, reply_to: str
         logger.exception("chat reply failed")
 
 
+async def _ack_then_answer(channel: str, text: str, user_id: str, reply_to: str) -> None:
+    if client is None:
+        return
+    if channel == "feishu":
+        try:
+            await reply_feishu(
+                client,
+                settings,
+                open_id=user_id,
+                text="正在检索并分析，请稍候…",
+                reply_to=reply_to,
+            )
+        except Exception:
+            logger.warning("failed to send chat acknowledgement", exc_info=True)
+    started = asyncio.get_running_loop().time()
+    try:
+        answer = await handle_chat_text(client, settings, db, topics.topics, text=text)
+    except Exception:
+        logger.exception("chat reply failed")
+        return
+    elapsed = asyncio.get_running_loop().time() - started
+    if elapsed >= settings.chat_async_after_seconds and await _push_chat_answer(answer, text):
+        return
+    try:
+        if channel == "feishu":
+            await reply_feishu(client, settings, open_id=user_id, text=answer, reply_to=reply_to)
+        else:
+            await reply_wecom(client, settings, user_id=user_id, text=answer)
+    except Exception:
+        logger.exception("chat reply failed")
+
+
+async def _push_chat_answer(answer: str, question: str) -> bool:
+    if client is None:
+        return False
+    title = f"问答结果 · {question[:30]}"
+    results = await push_report(
+        client,
+        settings.configured_channels(),
+        feishu_webhook=settings.feishu_webhook,
+        feishu_secret=settings.feishu_secret,
+        wecom_webhook=settings.wecom_webhook,
+        title=title,
+        markdown=answer,
+        sources=[],
+    )
+    if any(item.ok for item in results):
+        logger.info("chat answer pushed: %s", [item.channel for item in results if item.ok])
+        return True
+    logger.warning("chat answer push failed: %s", [item.detail for item in results])
+    return False
+
+
 @app.post("/webhooks/feishu")
 async def feishu_webhook(request: Request) -> JSONResponse:
     if not settings.feishu_chat_enabled:
@@ -210,7 +263,7 @@ async def feishu_webhook(request: Request) -> JSONResponse:
         return JSONResponse({"code": 0})
     text, open_id, message_id = parsed
     logger.info("feishu chat message: open_id=%s message_id=%s", open_id, message_id)
-    asyncio.create_task(_answer_and_reply("feishu", text, open_id, message_id))
+    asyncio.create_task(_ack_then_answer("feishu", text, open_id, message_id))
     return JSONResponse({"code": 0})
 
 
@@ -256,7 +309,7 @@ async def wecom_callback(
     if parsed is None:
         return "success"
     text, user_id = parsed
-    asyncio.create_task(_answer_and_reply("wecom", text, user_id, ""))
+    asyncio.create_task(_ack_then_answer("wecom", text, user_id, ""))
     return "success"
 
 

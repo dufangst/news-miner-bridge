@@ -56,6 +56,19 @@ TOPIC_ALIASES: dict[str, str] = {
     "world": "world",
 }
 
+FREE_TOPIC_SLUG = "general"
+FREE_TOPIC_NAME = "综合"
+_GENERIC_PREFIXES = ("今日", "今天", "最近", "近期", "有什么", "有哪些", "帮我看看", "帮我看")
+
+
+def _free_command(text: str) -> ChatCommand | None:
+    cleaned = re.sub(r"\s+", " ", (text or "")).strip()
+    cleaned = re.sub(r"^(?:@\S+\s*)+", "", cleaned).strip()
+    if not cleaned:
+        return None
+    question = re.sub(r"^(请|帮我|帮忙|能否|可以|给我)\s*", "", cleaned).strip()
+    return ChatCommand(topic_slug=FREE_TOPIC_SLUG, question=question or cleaned, raw=text)
+
 
 def parse_chat_command(text: str, topics: list[Topic]) -> ChatCommand | None:
     cleaned = re.sub(r"\s+", " ", (text or "")).strip()
@@ -165,6 +178,71 @@ async def synthesize_chat_answer(
             logger.warning("chat synthesis failed: %s", exc)
             return answer_from_evidence(command, topic, evidence)
     return answer.strip()
+
+
+def _chat_queries(question: str, topic: Topic | None) -> list[str]:
+    base = question.strip()
+    if not base:
+        return []
+    queries = [base]
+    if topic is not None:
+        for query in topic.queries[:2]:
+            if query not in queries:
+                queries.append(query)
+    return queries[:3]
+
+
+async def _fetch_fresh_evidence(
+    client: httpx.AsyncClient,
+    settings: Settings,
+    db: Database,
+    topic: Topic | None,
+    question: str,
+) -> tuple[list[dict[str, Any]], str]:
+    from .crawler import crawl_urls
+    from .search import search_topic
+
+    queries = _chat_queries(question, topic)
+    if not queries:
+        return [], "问题为空"
+    allow_domains = topic.domains if topic is not None else ()
+    deny_domains = topic.exclude_domains if topic is not None else ()
+    outcome = await search_topic(
+        client,
+        settings.searxng_url,
+        queries,
+        language=topic.language if topic is not None else "zh-CN",
+        limit=min(8, settings.max_search_results),
+        allow_domains=allow_domains,
+        deny_domains=deny_domains,
+        delay_seconds=min(settings.search_delay_seconds, 1.0),
+    )
+    if not outcome.hits:
+        detail = "；".join(outcome.errors[:2]) if outcome.errors else "未检索到相关新闻"
+        return [], detail
+    batch = await crawl_urls(
+        client,
+        settings.crawl4ai_url,
+        settings.crawl4ai_token,
+        outcome.hits,
+        topic_slug=topic.slug if topic is not None else FREE_TOPIC_SLUG,
+        language=topic.language if topic is not None else "zh-CN",
+        max_articles=min(5, settings.max_articles_per_run),
+        window_hours=max(24, min(topic.lookback_hours if topic is not None else 72, 168)),
+        max_chars=settings.max_article_chars,
+        min_chars=settings.min_article_chars,
+        timeout_seconds=settings.crawl_timeout_seconds,
+    )
+    if not batch.articles:
+        detail = "；".join(batch.errors[:2]) if batch.errors else "正文抓取失败"
+        return [], detail
+    slug = topic.slug if topic is not None else FREE_TOPIC_SLUG
+    name = topic.name if topic is not None else FREE_TOPIC_NAME
+    run_id = db.create_run(slug, name, "chat")
+    for article in batch.articles:
+        db.add_evidence(run_id, article.to_evidence(slug))
+    db.finish_run(run_id, status="ready_no_push", evidence_count=len(batch.articles))
+    return [article.to_evidence(slug) for article in batch.articles], ""
 
 
 async def get_feishu_tenant_token(client: httpx.AsyncClient, settings: Settings) -> str:
@@ -406,12 +484,21 @@ async def handle_chat_text(
 ) -> str:
     command = parse_chat_command(text, topics)
     if command is None:
-        names = "、".join(topic.name for topic in topics)
-        return f"请以主题开头提问，例如“黄金 美联储降息影响？”\n当前主题：{names}"
+        command = _free_command(text)
+    if command is None:
+        return "请直接提问，例如“今日大事”或“黄金 美联储降息影响？”。"
     topic = next((item for item in topics if item.slug == command.topic_slug), None)
-    if topic is None:
+    if topic is None and command.topic_slug != FREE_TOPIC_SLUG:
         return "未知主题。"
-    evidence = db.latest_evidence(topic.slug, hours=96, limit=40)
+    slug = topic.slug if topic is not None else FREE_TOPIC_SLUG
+    evidence = db.latest_evidence(slug, hours=96, limit=40)
+    if not evidence and topic is not None:
+        evidence = db.latest_evidence(topic.slug, hours=24 * 30, limit=40)
     if not evidence:
-        return f"「{topic.name}」还没有已抓取的证据。请先在管理端触发一次“{topic.name}”，或稍后再问。"
+        evidence, error = await _fetch_fresh_evidence(client, settings, db, topic, command.question)
+        if not evidence:
+            label = topic.name if topic is not None else FREE_TOPIC_NAME
+            return f"「{label}」暂时没有抓到可用证据：{error}。请换个问法，或稍后再试。"
+    if topic is None:
+        topic = Topic(slug=FREE_TOPIC_SLUG, name=FREE_TOPIC_NAME, schedule="", queries=())
     return await synthesize_chat_answer(client, settings, command, topic, evidence)

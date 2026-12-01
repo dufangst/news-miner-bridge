@@ -52,6 +52,58 @@ def test_parse_chat_command_rejects_unknown_topic() -> None:
     assert parse_chat_command("今天天气怎么样", TOPICS) is None
 
 
+def test_free_question_becomes_general_command() -> None:
+    from news_bridge.chat import FREE_TOPIC_SLUG, _free_command
+
+    command = _free_command("今日大事有哪些？")
+    assert command is not None
+    assert command.topic_slug == FREE_TOPIC_SLUG
+    assert command.question == "今日大事有哪些？"
+
+
+def test_free_question_strips_politeness_prefix() -> None:
+    from news_bridge.chat import _free_command
+
+    command = _free_command("帮我看看最近国际局势")
+    assert command is not None
+    assert command.question == "看看最近国际局势"
+
+
+@pytest.mark.asyncio
+async def test_free_question_fetches_evidence_when_db_is_empty(tmp_path, monkeypatch) -> None:
+    from news_bridge import chat as chat_module
+    from news_bridge.db import Database
+
+    async def fake_fetch(client, settings, db, topic, question):
+        return (
+            [
+                {
+                    "source_id": "S01",
+                    "title": "Global markets",
+                    "domain": "reuters.com",
+                    "published_at": "2026-12-01T08:00:00+00:00",
+                    "text": "Global markets rose today on rate cut hopes.",
+                }
+            ],
+            "",
+        )
+
+    async def fake_synthesize(client, settings, command, topic, evidence):
+        return f"{topic.name}: {evidence[0]['title']}"
+
+    monkeypatch.setattr(chat_module, "_fetch_fresh_evidence", fake_fetch)
+    monkeypatch.setattr(chat_module, "synthesize_chat_answer", fake_synthesize)
+    db = Database(tmp_path / "news.db")
+    answer = await chat_module.handle_chat_text(
+        None,
+        None,
+        db,
+        TOPICS,
+        text="今日大事",
+    )
+    assert answer == "综合: Global markets"
+
+
 def test_answer_from_evidence_prefers_matching_sentence() -> None:
     evidence = [
         {
