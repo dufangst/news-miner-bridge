@@ -49,9 +49,22 @@ def score_source(query: str, source: dict[str, Any]) -> float:
 
 def rank_sources(query: str, sources: list[dict[str, Any]], limit: int = 8) -> list[dict[str, Any]]:
     ranked = sorted(sources, key=lambda item: score_source(query, item), reverse=True)
-    selected = [item for item in ranked if score_source(query, item) > 0][:limit]
-    if not selected:
-        selected = ranked[:limit]
+    scored = [item for item in ranked if score_source(query, item) > 0] or ranked
+    selected: list[dict[str, Any]] = []
+    seen_domains: set[str] = set()
+    for source in scored:
+        domain = str(source.get("domain") or "")
+        if domain and domain in seen_domains:
+            continue
+        selected.append(source)
+        seen_domains.add(domain)
+        if len(selected) >= limit:
+            break
+    for source in scored:
+        if len(selected) >= limit:
+            break
+        if source not in selected:
+            selected.append(source)
     return selected
 
 

@@ -12,7 +12,7 @@ resources:
 images:
   - name: news-miner-bridge
     newName: docker.io/dufangst/news-miner-bridge
-    newTag: "sha-98a75be"
+    newTag: "sha-8937e77"
 patches:
   - path: generated/image-pull-bridge.yaml
   - path: generated/image-pull-gptr.yaml
