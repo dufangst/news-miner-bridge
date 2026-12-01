@@ -33,6 +33,7 @@ CONFIG_KEYS = {
     "GPTR_FAST_LLM",
     "GPTR_SMART_LLM",
     "GPTR_STRATEGIC_LLM",
+    "PUBLIC_BASE_PATH",
 }
 
 SECRET_KEYS = {
@@ -148,6 +149,9 @@ def main() -> int:
     image_tag = values.get("IMAGE_TAG") or "0.1.0"
     host = values.get("INGRESS_HOST") or "news.example.com"
     ingress_enabled = values.get("INGRESS_ENABLED", "false").lower() == "true"
+    ingress_path = values.get("INGRESS_PATH") or "/"
+    alb_group = values.get("INGRESS_ALB_GROUP") or ""
+    alb_cert = values.get("INGRESS_ALB_CERT_ARN") or ""
 
     kustomization = ROOT / "kustomization.yaml"
     text = kustomization.read_text(encoding="utf-8")
@@ -186,16 +190,31 @@ def main() -> int:
         (GENERATED / filename).write_text(patch, encoding="utf-8")
 
     ingress_template = (ROOT / "ingress.yaml.tpl").read_text(encoding="utf-8")
-    tls = ""
-    if values.get("INGRESS_TLS_SECRET"):
-        tls = (
-            "  tls:\n"
-            f"    - hosts: [{host}]\n"
-            f"      secretName: {values['INGRESS_TLS_SECRET']}\n"
+    annotations = ""
+    if alb_cert:
+        annotations = (
+            "alb.ingress.kubernetes.io/scheme: internet-facing\n"
+            "alb.ingress.kubernetes.io/target-type: instance\n"
+            'alb.ingress.kubernetes.io/listen-ports: \'[{"HTTP": 80}, {"HTTPS": 443}]\'\n'
+            "alb.ingress.kubernetes.io/ssl-policy: ELBSecurityPolicy-TLS13-1-2-2021-06\n"
+            f"alb.ingress.kubernetes.io/certificate-arn: {alb_cert}\n"
         )
+        if alb_group:
+            annotations += f"alb.ingress.kubernetes.io/group.name: {alb_group}\n"
+        tls = ""
+    else:
+        tls = ""
+        if values.get("INGRESS_TLS_SECRET"):
+            tls = (
+                "  tls:\n"
+                f"    - hosts: [{host}]\n"
+                f"      secretName: {values['INGRESS_TLS_SECRET']}\n"
+            )
     ingress_text = (
         ingress_template.replace("__INGRESS_CLASS__", values.get("INGRESS_CLASS") or "nginx")
         .replace("__INGRESS_HOST__", host)
+        .replace("__INGRESS_PATH__", ingress_path)
+        .replace("    __INGRESS_ANNOTATIONS__\n", "".join(f"    {line}\n" for line in annotations.splitlines()))
         .replace("__INGRESS_TLS__", tls)
     )
     (GENERATED / "ingress.yaml").write_text(ingress_text, encoding="utf-8")

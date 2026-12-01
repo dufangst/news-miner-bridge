@@ -20,7 +20,6 @@ data:
       public_instance: false
       image_proxy: false
     ui:
-      default_locale: "zh-Hans"
       query_in_title: false
 ---
 apiVersion: apps/v1
@@ -38,6 +37,8 @@ spec:
     metadata:
       labels: {app: searxng}
     spec:
+      nodeSelector:
+        kubernetes.io/arch: amd64
       containers:
         - name: searxng
           image: docker.io/searxng/searxng:2026.11.30-ac80ddb03

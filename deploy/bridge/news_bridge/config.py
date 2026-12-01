@@ -30,6 +30,13 @@ def _env_list(name: str, default: list[str] | None = None) -> list[str]:
     return [item.strip() for item in raw.split(",") if item.strip()]
 
 
+def _normalize_base_path(value: str) -> str:
+    path = value.strip()
+    if not path or path == "/":
+        return ""
+    return "/" + path.strip("/")
+
+
 @dataclass(frozen=True)
 class Settings:
     data_dir: Path
@@ -72,6 +79,7 @@ class Settings:
     search_delay_seconds: float = 0.6
     dedupe_days: int = 30
     user_agent: str = "NewsMiner/0.1 (+self-hosted research)"
+    public_base_path: str = ""
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -113,6 +121,7 @@ class Settings:
             min_article_chars=_env_int("MIN_ARTICLE_CHARS", 400),
             search_delay_seconds=float(_env("SEARCH_DELAY_SECONDS", "0.6")),
             dedupe_days=_env_int("DEDUPE_DAYS", 30),
+            public_base_path=_normalize_base_path(_env("PUBLIC_BASE_PATH")),
         )
 
     @property

@@ -103,6 +103,31 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="News Miner Bridge", version="0.1.0", lifespan=lifespan)
 
 
+@app.middleware("http")
+async def strip_public_base_path(request: Request, call_next):
+    base = settings.public_base_path
+    if base and request.url.path.startswith(base):
+        rest = request.url.path[len(base):]
+        if not rest or rest.startswith("/"):
+            scope = request.scope
+            scope["path"] = rest or "/"
+            raw_path = scope.get("raw_path", b"")
+            if raw_path.startswith(base.encode()):
+                scope["raw_path"] = raw_path[len(base):] or b"/"
+    return await call_next(request)
+
+
+@app.get("/")
+async def index() -> PlainTextResponse:
+    base = settings.public_base_path or ""
+    return PlainTextResponse(
+        "News Miner Bridge\n"
+        f"health: {base}/healthz\n"
+        f"api docs: {base}/docs\n"
+        f"topics: {base}/api/topics\n"
+    )
+
+
 def _token_from_request(authorization: str | None, x_admin_token: str | None) -> str:
     if x_admin_token:
         return x_admin_token

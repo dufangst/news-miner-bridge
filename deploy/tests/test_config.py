@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from news_bridge.config import load_topics
+from news_bridge.config import _normalize_base_path, load_topics
 
 
 def test_topics_yaml_has_required_five_topics() -> None:
@@ -13,3 +13,10 @@ def test_topics_yaml_has_required_five_topics() -> None:
         assert len(topic.schedule.split()) == 5
         assert topic.queries
         assert topic.domains
+
+
+def test_public_base_path_normalization() -> None:
+    assert _normalize_base_path("") == ""
+    assert _normalize_base_path("/") == ""
+    assert _normalize_base_path("tsnews") == "/tsnews"
+    assert _normalize_base_path("/tsnews/") == "/tsnews"

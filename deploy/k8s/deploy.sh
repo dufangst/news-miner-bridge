@@ -45,8 +45,9 @@ if [[ -n "${IMAGE_PULL_SECRET:-}" ]]; then
 fi
 
 echo "current context: $(kubectl config current-context)"
-if [[ "$(kubectl config current-context)" != "$CLUSTER" ]]; then
-  echo "refusing to deploy: expected context $CLUSTER" >&2
+CURRENT_CONTEXT="$(kubectl config current-context)"
+if [[ "$CURRENT_CONTEXT" != "$CLUSTER" && "$CURRENT_CONTEXT" != *"/$CLUSTER" ]]; then
+  echo "refusing to deploy: expected context $CLUSTER, got $CURRENT_CONTEXT" >&2
   exit 1
 fi
 
