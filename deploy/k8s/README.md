@@ -9,11 +9,38 @@
 
 ### 1.1 构建并推送 Bridge 镜像
 
+推荐使用仓库内置的 GitHub Actions。推送到 `main` 分支后，workflow 会先运行测试，再在 `linux/amd64` runner 上构建并推送 Docker Hub：
+
+```text
+docker.io/<DOCKERHUB_USERNAME>/news-miner-bridge:<tag>
+```
+
+在 GitHub 仓库的 `Settings → Secrets and variables → Actions` 中添加：
+
+- `DOCKERHUB_USERNAME`：Docker Hub 用户名，例如 `dufangst`
+- `DOCKERHUB_TOKEN`：Docker Hub 的 Access Token，不要使用登录密码
+
+workflow 会生成以下标签：
+
+- `sha-<短提交号>`：每次构建都可追溯
+- `main`：默认分支
+- `latest` 和 `0.1.0`：仅默认分支
+- `v1.2.3`：推送语义化版本 tag 时生成 `1.2.3`
+
+部署时把 `config.env` 中的 `IMAGE_TAG` 设置为实际要部署的标签，例如：
+
+```env
+IMAGE_PREFIX=docker.io/dufangst/news-miner-bridge
+IMAGE_TAG=0.1.0
+```
+
+也可以在本机构建；需要安装 Docker：
+
 ```bash
 cd deploy/k8s
 cp config.env.example config.env
-# 填写 DEEPSEEK_API_KEY、ECR 镜像前缀、飞书/企业微信参数
-./build-push.sh
+# 填写 DEEPSEEK_API_KEY、镜像前缀、飞书/企业微信参数
+DOCKER_DEFAULT_PLATFORM=linux/amd64 ./build-push.sh
 ```
 
 如果使用私有镜像仓库，先创建 pull secret，并把名字填到 `IMAGE_PULL_SECRET`：
