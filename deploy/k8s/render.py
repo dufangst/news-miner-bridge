@@ -34,6 +34,12 @@ CONFIG_KEYS = {
     "GPTR_FAST_LLM",
     "GPTR_SMART_LLM",
     "GPTR_STRATEGIC_LLM",
+    "GPTR_FAST_TOKEN_LIMIT",
+    "GPTR_SMART_TOKEN_LIMIT",
+    "GPTR_STRATEGIC_TOKEN_LIMIT",
+    "GPTR_LLM_TIMEOUT",
+    "DRAFT_MAX_TOKENS",
+    "DRAFT_TIMEOUT_SECONDS",
     "PUBLIC_BASE_PATH",
     "CHAT_ASYNC_AFTER_SECONDS",
     "CHAT_MAX_TOKENS",
@@ -141,6 +147,12 @@ def main() -> int:
     config["GPTR_FAST_LLM"] = config.get("GPTR_FAST_LLM") or f"openai:{model}"
     config["GPTR_SMART_LLM"] = config.get("GPTR_SMART_LLM") or f"openai:{model}"
     config["GPTR_STRATEGIC_LLM"] = config.get("GPTR_STRATEGIC_LLM") or f"openai:{model}"
+    config["GPTR_FAST_TOKEN_LIMIT"] = config.get("GPTR_FAST_TOKEN_LIMIT") or "32000"
+    config["GPTR_SMART_TOKEN_LIMIT"] = config.get("GPTR_SMART_TOKEN_LIMIT") or "64000"
+    config["GPTR_STRATEGIC_TOKEN_LIMIT"] = config.get("GPTR_STRATEGIC_TOKEN_LIMIT") or "64000"
+    config["GPTR_LLM_TIMEOUT"] = config.get("GPTR_LLM_TIMEOUT") or "600"
+    config["DRAFT_MAX_TOKENS"] = config.get("DRAFT_MAX_TOKENS") or "32000"
+    config["DRAFT_TIMEOUT_SECONDS"] = config.get("DRAFT_TIMEOUT_SECONDS") or "300"
     secrets_out = {key: values.get(key, "") for key in sorted(SECRET_KEYS)}
     (GENERATED / "configmap.env").write_text(env_file(config), encoding="utf-8")
     (GENERATED / "secret.env").write_text(env_file(secrets_out), encoding="utf-8")

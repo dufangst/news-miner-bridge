@@ -11,6 +11,7 @@ import httpx
 from .config import Settings, Topic
 from .crawler import crawl_urls
 from .db import Database
+from .draft import DraftError, draft_with_llm
 from .evidence import build_evidence_bundle, write_snapshot
 from .gptr import GptrError, build_task_prompt, generate_report
 from .notify import push_report
@@ -140,7 +141,19 @@ async def run_topic(
             except GptrError as exc:
                 logger.warning("GPT-Researcher failed for %s: %s", topic.slug, exc)
                 gptr_error = str(exc)
-                draft = fallback_brief(topic.name, sources, gptr_error)
+                try:
+                    draft = await draft_with_llm(
+                        client,
+                        settings,
+                        topic_name=topic.name,
+                        task=task,
+                        sources=sources,
+                    )
+                    gptr_error = f"{gptr_error}（已改用 DeepSeek 直连起草）"
+                except DraftError as draft_exc:
+                    logger.warning("DeepSeek fallback draft failed for %s: %s", topic.slug, draft_exc)
+                    gptr_error = f"{gptr_error}；DeepSeek 直连起草也失败：{draft_exc}"
+                    draft = fallback_brief(topic.name, sources, gptr_error)
 
         verification = verify_report(
             draft,

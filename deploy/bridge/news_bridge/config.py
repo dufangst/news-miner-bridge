@@ -85,6 +85,8 @@ class Settings:
     public_base_path: str = ""
     chat_async_after_seconds: int = 20
     chat_max_tokens: int = 16000
+    draft_max_tokens: int = 32000
+    draft_timeout_seconds: int = 300
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -132,6 +134,8 @@ class Settings:
             public_base_path=_normalize_base_path(_env("PUBLIC_BASE_PATH")),
             chat_async_after_seconds=_env_int("CHAT_ASYNC_AFTER_SECONDS", 20),
             chat_max_tokens=_env_int("CHAT_MAX_TOKENS", 16000),
+            draft_max_tokens=_env_int("DRAFT_MAX_TOKENS", 32000),
+            draft_timeout_seconds=_env_int("DRAFT_TIMEOUT_SECONDS", 300),
         )
 
     @property

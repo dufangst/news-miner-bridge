@@ -44,11 +44,17 @@ spec:
               valueFrom:
                 configMapKeyRef: {name: news-miner-config, key: GPTR_STRATEGIC_LLM}
             - name: FAST_TOKEN_LIMIT
-              value: "8000"
+              valueFrom:
+                configMapKeyRef: {name: news-miner-config, key: GPTR_FAST_TOKEN_LIMIT}
             - name: SMART_TOKEN_LIMIT
-              value: "16000"
+              valueFrom:
+                configMapKeyRef: {name: news-miner-config, key: GPTR_SMART_TOKEN_LIMIT}
             - name: STRATEGIC_TOKEN_LIMIT
-              value: "16000"
+              valueFrom:
+                configMapKeyRef: {name: news-miner-config, key: GPTR_STRATEGIC_TOKEN_LIMIT}
+            - name: LLM_TIMEOUT
+              valueFrom:
+                configMapKeyRef: {name: news-miner-config, key: GPTR_LLM_TIMEOUT}
             - name: CONTEXT_FILTER
               value: keyword
             - name: RETRIEVER

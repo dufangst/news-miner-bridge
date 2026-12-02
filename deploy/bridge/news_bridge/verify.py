@@ -301,7 +301,8 @@ def fallback_brief(topic_name: str, sources: Iterable[dict[str, Any]], error: st
         [
             "",
             "## 处理建议",
-            "- 检查 GPT-Researcher 容器日志、DeepSeek 余额和 `OPENAI_BASE_URL` 配置。",
+            "- 检查 GPT-Researcher 容器日志与 `OPENAI_BASE_URL` 是否指向 DeepSeek 兼容端点。",
+            "- 若错误是 “LLM returned empty response”，通常是推理模型把 `max_tokens` 预算耗在思考过程；调大 `SMART_TOKEN_LIMIT`。",
             "- 修复后可在桥接服务上手动重跑该主题。",
         ]
     )
